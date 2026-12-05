@@ -1356,9 +1356,10 @@ class _TestQueue(BaseTestCase):
         p.daemon = True
         p.start()
 
-        # check that all expected items are in the queue
-        for i in range(20):
-            self.assertEqual(queue.get(), i)
+        # The parent and child can interleave writes. Check each sequence.
+        items = [queue.get(timeout=support.SHORT_TIMEOUT) for _ in range(20)]
+        self.assertEqual([i for i in items if i < 10], list(range(10)))
+        self.assertEqual([i for i in items if i >= 10], list(range(10, 20)))
         self.assertRaises(pyqueue.Empty, queue.get, False)
 
         p.join()
